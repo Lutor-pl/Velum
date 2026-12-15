@@ -456,6 +456,14 @@ fun range(a: java.time.OffsetDateTime?, b: java.time.OffsetDateTime?): String = 
     a == null || b == null || a.toLocalDate() == b.toLocalDate() -> (a ?: b)!!.short()
     else -> "${a.short()} – ${b.short()}"
 }
+/** Zeitraum einer Erinnerung: „11. Dezember – 16. Dezember 2024“ bzw. ein einzelner Tag. */
+fun memoryDates(m: Memory): String? {
+    val a = m.assets.firstNotNullOfOrNull { it.takenAt }?.toLocalDate() ?: return null
+    val b = m.assets.lastOrNull { it.takenAt != null }?.takenAt?.toLocalDate() ?: a
+    return if (a == b) m.assets.first { it.takenAt != null }.takenAt!!.long()
+    else "${a.format(L10n.fmt("d. MMMM"))} – ${b.format(L10n.fmt("d. MMMM yyyy"))}"
+}
+
 fun fotos(n: Int) = tr(if (n == 1) "1 Foto" else "${String.format(L10n.locale, "%,d", n)} Fotos")
 
 // ---------- Zoom-Kacheln (Karte und Alle Fotos) ----------

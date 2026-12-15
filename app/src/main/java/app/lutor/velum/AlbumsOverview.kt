@@ -181,7 +181,7 @@ fun MemoriesOverview(state: AppState, ov: Overlay.Memories) {
         Column(Modifier.padding(start = 100.dp, top = 40.dp, bottom = 6.dp)) {
             Chip("Erinnerungen")
             T(yearsAgo(m.year), 24.sp, weight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            T(listOfNotNull(m.assets.first().takenAt?.long(), m.assets.firstNotNullOfOrNull { it.city }, fotos(m.assets.size)).joinToString(" · "), 12.sp, C.text2, modifier = Modifier.padding(top = 3.dp))
+            T(listOfNotNull(memoryDates(m), m.assets.firstNotNullOfOrNull { it.city }, fotos(m.assets.size)).joinToString(" · "), 12.sp, C.text2, modifier = Modifier.padding(top = 3.dp))
             T("${cur + 1} / ${list.size}", 10.sp, C.text3, modifier = Modifier.padding(top = 2.dp))
         }
         LazyVerticalGrid(

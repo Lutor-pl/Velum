@@ -194,8 +194,8 @@ fun HomeScreen(state: AppState) {
         Hero(
             chip = if (m.day == null || m.day == today) "Erinnerung · Heute" else "Erinnerung · ${m.day.format(L10n.fmt("d. MMMM"))}",
             title = yearsAgo(m.year),
-            meta = listOfNotNull(m.assets.first().takenAt?.long(), place, fotos(m.assets.size)).joinToString(" · "),
-            desc = "Was an diesem Tag passiert ist – als Diashow mit sanftem Überblenden oder Bild für Bild.",
+            meta = listOfNotNull(memoryDates(m), place, fotos(m.assets.size)).joinToString(" · "),
+            desc = "Was in dieser Woche passiert ist – als Diashow mit sanftem Überblenden oder Bild für Bild.",
             buttons = {
                 RoundButton(Icons.play, primary = true, fr = playFr) { state.open(Overlay.Viewer(m.assets, 0, true)) }
                 RoundButton(Icons.grid) { state.open(Overlay.Memories(memories)) }   // alle Erinnerungen als Raster
