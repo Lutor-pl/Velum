@@ -138,8 +138,36 @@ class ImmichApi(val base: String, @Volatile private var token: String, private v
         }.sortedByDescending { it.year }
     }
 
-    /** Erinnerungen von heute – wie in der Immich-App. */
-    suspend fun memories(today: LocalDate = LocalDate.now()): List<Memory> = memoriesFor(today)
+    /**
+     * Erinnerungen: für jedes frühere Jahr die Fotos derselben Woche (3 Tage vor bis 3 Tage nach dem heutigen Datum).
+     * Immich selbst kennt nur den genauen Kalendertag – das ergibt an vielen Tagen kaum Erinnerungen.
+     * Klappt die Suche nicht, gibt es die Erinnerungen des Servers.
+     */
+    suspend fun memories(today: LocalDate = LocalDate.now()): List<Memory> =
+        runCatching { weekMemories(today) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: memoriesFor(today)
+
+    private suspend fun weekMemories(today: LocalDate): List<Memory> {
+        val zone = java.time.ZoneId.systemDefault()
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        val years = kotlinx.coroutines.coroutineScope {
+            (1..30).map { back ->
+                async {
+                    gate.withPermit {
+                        val day = today.minusYears(back.toLong())
+                        val from = day.minusDays(3).atStartOfDay(zone).toOffsetDateTime()
+                        val to = day.plusDays(4).atStartOfDay(zone).toOffsetDateTime()
+                        val body = JSONObject().put("takenAfter", from.toString()).put("takenBefore", to.toString())
+                            .put("size", 250).put("order", "asc").put("visibility", "timeline")
+                        val items = JSONObject(request("search/metadata", "POST", body)).optJSONObject("assets")?.optJSONArray("items")
+                        val assets = items?.let { (0 until it.length()).map { i -> parseAsset(it.getJSONObject(i)) } }.orEmpty()
+                            .sortedBy { it.takenAt }
+                        if (assets.isEmpty()) null else Memory("week-${day.year}", day.year, from, assets, today)
+                    }
+                }
+            }.awaitAll()
+        }
+        return years.filterNotNull().sortedByDescending { it.year }
+    }
 
     suspend fun albums(me: Me): List<Album> {
         val own = arr("albums")
